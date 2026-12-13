@@ -1,0 +1,22 @@
+// These targets publish the helper's real dylib through Xcode's Products group.
+// With no Sources build phase, Xcode leaves compilation and linking to the helper.
+SDKROOT = macosx
+SUPPORTED_PLATFORMS = macosx
+PRODUCT_NAME = $(TARGET_NAME)
+EXECUTABLE_PREFIX = lib
+EAGER_LINKING = NO
+GENERATE_TEXT_BASED_STUBS = NO
+USE_HEADERMAP = NO
+ALWAYS_SEARCH_USER_PATHS = NO
+SKIP_INSTALL = YES
+STRIP_INSTALLED_PRODUCT = NO
+CODE_SIGNING_ALLOWED = NO
+
+PORT_WORKSPACE = $(SRCROOT)/../../..
+PORT_PACKAGE = port/base/$(PRODUCT_NAME)
+PORT_DYLIB = $(EXECUTABLE_NAME)
+PORT_STORE_ROOT = $(PORT_WORKSPACE)/../operating_system/external_build/.store
+APPLICATION_BUILD_HELPER = $(PORT_WORKSPACE)/../operating_system/tool/bin/application_build_helper
+
+// The helper can download and write to the sibling storage directory.
+ENABLE_USER_SCRIPT_SANDBOXING = NO
