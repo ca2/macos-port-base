@@ -8,6 +8,36 @@ mode=${1:-build-product}
 # Xcode launched from Finder may omit the CMake installation from PATH.
 export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin:/Applications/CMake.app/Contents/bin"
 
+write_depfile() {
+    local depfile=$1
+    local target=${SCRIPT_OUTPUT_FILE_0:-}
+    [[ -n "$depfile" && -n "$target" ]] || return 0
+    mkdir -p "$(dirname "$depfile")"
+    local esc_target
+    esc_target=$(printf '%s' "$target" | sed 's/ /\\ /g')
+    {
+        printf '%s:' "$esc_target"
+        local f esc_f
+        for f in \
+            "${SRCROOT:-}/CMakeLists.txt" \
+            "${SRCROOT:-}/CMakePresets.json" \
+            "${SRCROOT:-}/external_build.txt" \
+            "${SRCROOT:-}"/*.cmake \
+            "$workspace/port/base/cmake/"*.cmake \
+            "$workspace/port/base/xcode/ExternalLibrary.xcconfig" \
+            "$workspace/port/base/xcode/provision-dylib.sh" \
+            "$storage/include/machine.xcconfig" \
+            "${helper:-}" \
+            "$storage/build-storage-macos.txt"; do
+            if [[ -f "$f" ]]; then
+                esc_f=$(printf '%s' "$f" | sed 's/ /\\ /g')
+                printf ' \\\n  %s' "$esc_f"
+            fi
+        done
+        printf '\n'
+    } > "$depfile"
+}
+
 read -r -a architectures <<< "${ARCHS:?}"
 case "${architectures[*]}" in
     arm64|x86_64) package_arch="${architectures[0]}" ;;
@@ -34,7 +64,20 @@ if [[ "$mode" != copy ]]; then
     fi
     "$helper" "${helper_args[@]}"
 fi
+
 if [[ "$mode" == provision ]]; then
+    if [[ -n "${DERIVED_FILE_DIR:-}" ]]; then
+        write_depfile "$DERIVED_FILE_DIR/provision_sdk.d"
+    fi
+    local_count=${SCRIPT_OUTPUT_FILE_COUNT:-0}
+    for ((i = 0; i < local_count; i++)); do
+        out_var="SCRIPT_OUTPUT_FILE_${i}"
+        out_path=${!out_var:-}
+        if [[ -n "$out_path" ]]; then
+            mkdir -p "$(dirname "$out_path")"
+            touch "$out_path"
+        fi
+    done
     exit 0
 fi
 
@@ -56,4 +99,24 @@ cp -p "$library" "$staging/$PORT_DYLIB"
 for architecture in "${architectures[@]}"; do
     lipo "$staging/$PORT_DYLIB" -verify_arch "$architecture"
 done
+if [[ "${CODE_SIGNING_ALLOWED:-YES}" != "NO" ]]; then
+    sign_identity="${EXPANDED_CODE_SIGN_IDENTITY:-${CODE_SIGN_IDENTITY:-}}"
+    if [[ -n "$sign_identity" && "$sign_identity" != "-" ]]; then
+        /usr/bin/codesign --force --sign "$sign_identity" "$staging/$PORT_DYLIB"
+    fi
+fi
 mv -f "$staging/$PORT_DYLIB" "$output"
+
+if [[ "$mode" != copy ]]; then
+    if [[ -n "${DERIVED_FILE_DIR:-}" ]]; then
+        write_depfile "$DERIVED_FILE_DIR/provision_port.d"
+    fi
+    local_count=${SCRIPT_OUTPUT_FILE_COUNT:-0}
+    for ((i = 1; i < local_count; i++)); do
+        out_var="SCRIPT_OUTPUT_FILE_${i}"
+        out_path=${!out_var:-}
+        if [[ -n "$out_path" && -e "$out_path" ]]; then
+            touch "$out_path"
+        fi
+    done
+fi

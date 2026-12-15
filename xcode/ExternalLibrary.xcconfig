@@ -1,5 +1,7 @@
 // These targets publish the helper's real dylib through Xcode's Products group.
 // With no Sources build phase, Xcode leaves compilation and linking to the helper.
+#include "../../../../operating_system/include/machine.xcconfig"
+
 SDKROOT = macosx
 SUPPORTED_PLATFORMS = macosx
 PRODUCT_NAME = $(TARGET_NAME)
@@ -10,7 +12,6 @@ USE_HEADERMAP = NO
 ALWAYS_SEARCH_USER_PATHS = NO
 SKIP_INSTALL = YES
 STRIP_INSTALLED_PRODUCT = NO
-CODE_SIGNING_ALLOWED = NO
 
 PORT_WORKSPACE = $(SRCROOT)/../../..
 PORT_PACKAGE = port/base/$(PRODUCT_NAME)

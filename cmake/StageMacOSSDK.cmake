@@ -1,3 +1,6 @@
+include("${CMAKE_CURRENT_LIST_DIR}/MacOSMachineConfig.cmake")
+external_port_load_macos_machine_config()
+
 file(MAKE_DIRECTORY "${PAYLOAD}")
 list(GET SDK_ROOTS 0 first_sdk)
 file(COPY "${first_sdk}/include/" DESTINATION "${PAYLOAD}/include")
@@ -39,6 +42,10 @@ foreach(component IN LISTS COMPONENTS)
     endforeach()
     execute_process(COMMAND /usr/bin/lipo -create ${slices} -output "${PAYLOAD}/lib${component}.dylib"
         COMMAND_ERROR_IS_FATAL ANY)
-    execute_process(COMMAND /usr/bin/codesign --force --sign - "${PAYLOAD}/lib${component}.dylib"
+    set(_codesign_identity "-")
+    if(PORT_MACOS_CODE_SIGN_IDENTITY)
+        set(_codesign_identity "${PORT_MACOS_CODE_SIGN_IDENTITY}")
+    endif()
+    execute_process(COMMAND /usr/bin/codesign --force --sign "${_codesign_identity}" "${PAYLOAD}/lib${component}.dylib"
         COMMAND_ERROR_IS_FATAL ANY)
 endforeach()
