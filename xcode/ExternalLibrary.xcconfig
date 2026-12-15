@@ -16,7 +16,8 @@ STRIP_INSTALLED_PRODUCT = NO
 PORT_WORKSPACE = $(SRCROOT)/../../..
 PORT_PACKAGE = port/base/$(PRODUCT_NAME)
 PORT_DYLIB = $(EXECUTABLE_NAME)
-PORT_STORE_ROOT = $(PORT_WORKSPACE)/../operating_system/external_build/.store
+PORT_PROVISION_SCRIPT = $(PORT_WORKSPACE)/port/base/xcode/provision-dylib.sh
+PORT_STORE_ROOT = $(HOME)/store
 APPLICATION_BUILD_HELPER = $(PORT_WORKSPACE)/../operating_system/tool/bin/application_build_helper
 
 // The helper can download and write to the sibling storage directory.

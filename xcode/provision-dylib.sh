@@ -18,7 +18,9 @@ write_depfile() {
     {
         printf '%s:' "$esc_target"
         local f esc_f
+        # Track the storage directory so creating the build marker invalidates the phase.
         for f in \
+            "$storage" \
             "${SRCROOT:-}/CMakeLists.txt" \
             "${SRCROOT:-}/CMakePresets.json" \
             "${SRCROOT:-}/external_build.txt" \
@@ -29,7 +31,7 @@ write_depfile() {
             "$storage/include/machine.xcconfig" \
             "${helper:-}" \
             "$storage/build-storage-macos.txt"; do
-            if [[ -f "$f" ]]; then
+            if [[ -e "$f" ]]; then
                 esc_f=$(printf '%s' "$f" | sed 's/ /\\ /g')
                 printf ' \\\n  %s' "$esc_f"
             fi
@@ -82,7 +84,7 @@ if [[ "$mode" == provision ]]; then
 fi
 
 output=${SCRIPT_OUTPUT_FILE_0:?}
-profile="$storage/$CONFIGURATION"
+profile="$storage/storage-macos/$CONFIGURATION"
 library="$profile/library/$PORT_DYLIB"
 if [[ ! -f "$library" ]]; then
     library="$profile/binary/$PORT_DYLIB"
